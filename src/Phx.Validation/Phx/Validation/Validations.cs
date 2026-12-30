@@ -11,6 +11,7 @@ namespace Phx.Validation {
     using System.Collections;
     using System.Collections.Generic;
     using System.Linq;
+    using System.Text.RegularExpressions;
 
     /// <summary> Contains extension methods used to validate constraints of values. </summary>
     public static class Validations {
@@ -40,7 +41,9 @@ namespace Phx.Validation {
         public static ValidationResult IsEqualTo<T>(this T value, T expected) {
             return EqualityComparer<T>.Default.Equals(value, expected)
                     ? ValidationResult.Success()
-                    : ValidationResult.Failure($"The value <{value}> did not match expected value <{expected}>.");
+                    : ValidationResult.Failure(
+                            $"The value <{value}> did not match expected value <{expected}>."
+                            + Differences.Describe(value, expected));
         }
 
         /// <summary> Validates that the given value is not equal to the given unexpected value. </summary>
@@ -202,6 +205,213 @@ namespace Phx.Validation {
             return ValidationResult.Failure("The collection did not contain any of the provided elements.");
         }
 
+        /// <summary> Validates that the given string value contains the given text. </summary>
+        /// <param name="value"> The value to validate. A value of <c> null </c> never passes. </param>
+        /// <param name="substring"> The text to search for. </param>
+        /// <returns> The <see cref="ValidationResult" />. </returns>
+        public static ValidationResult ContainsSubstring(this string? value, string substring) {
+            return value != null && value.IndexOf(substring, StringComparison.Ordinal) >= 0
+                    ? ValidationResult.Success()
+                    : ValidationResult.Failure(
+                            $"The value <{value}> does not contain <{substring}>.");
+        }
+
+        /// <summary> Validates that the given string value contains the given text, ignoring case. </summary>
+        /// <param name="value"> The value to validate. A value of <c> null </c> never passes. </param>
+        /// <param name="substring"> The text to search for. </param>
+        /// <returns> The <see cref="ValidationResult" />. </returns>
+        public static ValidationResult ContainsCaseInsensitiveSubstring(this string? value, string substring) {
+            return value != null && value.IndexOf(substring, StringComparison.OrdinalIgnoreCase) >= 0
+                    ? ValidationResult.Success()
+                    : ValidationResult.Failure(
+                            $"The value <{value}> does not contain <{substring}>, ignoring case.");
+        }
+
+        /// <summary> Validates that the given string value starts with the given text. </summary>
+        /// <param name="value"> The value to validate. A value of <c> null </c> never passes. </param>
+        /// <param name="substring"> The text to search for. </param>
+        /// <returns> The <see cref="ValidationResult" />. </returns>
+        public static ValidationResult StartsWithSubstring(this string? value, string substring) {
+            return value != null && value.StartsWith(substring, StringComparison.Ordinal)
+                    ? ValidationResult.Success()
+                    : ValidationResult.Failure(
+                            $"The value <{value}> does not start with <{substring}>.");
+        }
+
+        /// <summary> Validates that the given string value starts with the given text, ignoring case. </summary>
+        /// <param name="value"> The value to validate. A value of <c> null </c> never passes. </param>
+        /// <param name="substring"> The text to search for. </param>
+        /// <returns> The <see cref="ValidationResult" />. </returns>
+        public static ValidationResult StartsWithCaseInsensitiveSubstring(this string? value, string substring) {
+            return value != null && value.StartsWith(substring, StringComparison.OrdinalIgnoreCase)
+                    ? ValidationResult.Success()
+                    : ValidationResult.Failure(
+                            $"The value <{value}> does not start with <{substring}>, ignoring case.");
+        }
+
+        /// <summary> Validates that the given string value ends with the given text. </summary>
+        /// <param name="value"> The value to validate. A value of <c> null </c> never passes. </param>
+        /// <param name="substring"> The text to search for. </param>
+        /// <returns> The <see cref="ValidationResult" />. </returns>
+        public static ValidationResult EndsWithSubstring(this string? value, string substring) {
+            return value != null && value.EndsWith(substring, StringComparison.Ordinal)
+                    ? ValidationResult.Success()
+                    : ValidationResult.Failure(
+                            $"The value <{value}> does not end with <{substring}>.");
+        }
+
+        /// <summary> Validates that the given string value ends with the given text, ignoring case. </summary>
+        /// <param name="value"> The value to validate. A value of <c> null </c> never passes. </param>
+        /// <param name="substring"> The text to search for. </param>
+        /// <returns> The <see cref="ValidationResult" />. </returns>
+        public static ValidationResult EndsWithCaseInsensitiveSubstring(this string? value, string substring) {
+            return value != null && value.EndsWith(substring, StringComparison.OrdinalIgnoreCase)
+                    ? ValidationResult.Success()
+                    : ValidationResult.Failure(
+                            $"The value <{value}> does not end with <{substring}>, ignoring case.");
+        }
+
+        /// <summary> Validates that the entire given string value matches the given regular expression. </summary>
+        /// <param name="value"> The value to validate. A value of <c> null </c> never passes. </param>
+        /// <param name="regex"> The regular expression to match. </param>
+        /// <returns> The <see cref="ValidationResult" />. </returns>
+        public static ValidationResult Matches(this string? value, Regex regex) {
+            return value != null && MatchesEntirely(value, regex)
+                    ? ValidationResult.Success()
+                    : ValidationResult.Failure(
+                            $"The value <{value}> does not match the regular expression <{regex}>.");
+        }
+
+        /// <summary> Validates that the given string value contains a match for the given regular expression. </summary>
+        /// <param name="value"> The value to validate. A value of <c> null </c> never passes. </param>
+        /// <param name="regex"> The regular expression to search for. </param>
+        /// <returns> The <see cref="ValidationResult" />. </returns>
+        public static ValidationResult ContainsMatchFor(this string? value, Regex regex) {
+            return value != null && regex.IsMatch(value)
+                    ? ValidationResult.Success()
+                    : ValidationResult.Failure(
+                            $"The value <{value}> does not contain a match for the regular expression <{regex}>.");
+        }
+
+        /// <summary> Validates that the given collection contains exactly the given number of elements. </summary>
+        /// <typeparam name="T"> The type of elements contained in the collection. </typeparam>
+        /// <param name="collection"> The collection to validate. </param>
+        /// <param name="expectedSize"> The number of elements to validate against. </param>
+        /// <returns> The <see cref="ValidationResult" />. </returns>
+        public static ValidationResult HasSizeOf<T>(this IEnumerable<T> collection, int expectedSize) {
+            var size = collection.Count();
+            return size == expectedSize
+                    ? ValidationResult.Success()
+                    : ValidationResult.Failure(
+                            $"The collection (size:{size}) does not contain exactly {expectedSize} elements.");
+        }
+
+        /// <summary> Validates that the given collection contains at least the given number of elements. </summary>
+        /// <typeparam name="T"> The type of elements contained in the collection. </typeparam>
+        /// <param name="collection"> The collection to validate. </param>
+        /// <param name="expectedSize"> The number of elements to validate against. </param>
+        /// <returns> The <see cref="ValidationResult" />. </returns>
+        public static ValidationResult HasSizeOfAtLeast<T>(this IEnumerable<T> collection, int expectedSize) {
+            var size = collection.Count();
+            return size >= expectedSize
+                    ? ValidationResult.Success()
+                    : ValidationResult.Failure(
+                            $"The collection (size:{size}) does not contain at least {expectedSize} elements.");
+        }
+
+        /// <summary> Validates that the given collection contains at most the given number of elements. </summary>
+        /// <typeparam name="T"> The type of elements contained in the collection. </typeparam>
+        /// <param name="collection"> The collection to validate. </param>
+        /// <param name="expectedSize"> The number of elements to validate against. </param>
+        /// <returns> The <see cref="ValidationResult" />. </returns>
+        public static ValidationResult HasSizeOfAtMost<T>(this IEnumerable<T> collection, int expectedSize) {
+            var size = collection.Count();
+            return size <= expectedSize
+                    ? ValidationResult.Success()
+                    : ValidationResult.Failure(
+                            $"The collection (size:{size}) does not contain at most {expectedSize} elements.");
+        }
+
+        /// <summary> Validates that the given string value is part of the given text. </summary>
+        /// <param name="value"> The value to validate. </param>
+        /// <param name="text"> The text to search in. </param>
+        /// <returns> The <see cref="ValidationResult" />. </returns>
+        public static ValidationResult IsIn(this string value, string text) {
+            return text.IndexOf(value, StringComparison.Ordinal) >= 0
+                    ? ValidationResult.Success()
+                    : ValidationResult.Failure(
+                            $"The value <{value}> is not in the text <{text}>.");
+        }
+
+        /// <summary> Validates that the given value is an element of the given collection. </summary>
+        /// <typeparam name="T"> The type of the value to validate. </typeparam>
+        /// <param name="value"> The value to validate. </param>
+        /// <param name="collection"> The collection to search in. </param>
+        /// <returns> The <see cref="ValidationResult" />. </returns>
+        public static ValidationResult IsIn<T>(this T value, IEnumerable<T> collection) {
+            var elements = collection as ICollection<T> ?? collection.ToList();
+            return elements.Contains(value)
+                    ? ValidationResult.Success()
+                    : ValidationResult.Failure(
+                            $"The value <{value}> is not in the collection [{string.Join(" ", elements)}].");
+        }
+
+        /// <summary> Validates that the given value is a key of the given dictionary. </summary>
+        /// <typeparam name="TKey"> The type of the value to validate. </typeparam>
+        /// <typeparam name="TValue"> The type of the values of the dictionary. </typeparam>
+        /// <param name="value"> The value to validate. </param>
+        /// <param name="dictionary"> The dictionary to search in. </param>
+        /// <returns> The <see cref="ValidationResult" />. </returns>
+        public static ValidationResult IsIn<TKey, TValue>(
+                this TKey value,
+                IReadOnlyDictionary<TKey, TValue> dictionary
+        ) {
+            return dictionary.ContainsKey(value)
+                    ? ValidationResult.Success()
+                    : ValidationResult.Failure(
+                            $"The value <{value}> is not in the keys [{string.Join(" ", dictionary.Keys)}] of the dictionary.");
+        }
+
+        /// <summary> Validates that the given string value is not part of the given text. </summary>
+        /// <param name="value"> The value to validate. </param>
+        /// <param name="text"> The text to search in. </param>
+        /// <returns> The <see cref="ValidationResult" />. </returns>
+        public static ValidationResult IsNotIn(this string value, string text) {
+            return text.IndexOf(value, StringComparison.Ordinal) < 0
+                    ? ValidationResult.Success()
+                    : ValidationResult.Failure(
+                            $"The value <{value}> is in the text <{text}>.");
+        }
+
+        /// <summary> Validates that the given value is not an element of the given collection. </summary>
+        /// <typeparam name="T"> The type of the value to validate. </typeparam>
+        /// <param name="value"> The value to validate. </param>
+        /// <param name="collection"> The collection to search in. </param>
+        /// <returns> The <see cref="ValidationResult" />. </returns>
+        public static ValidationResult IsNotIn<T>(this T value, IEnumerable<T> collection) {
+            var elements = collection as ICollection<T> ?? collection.ToList();
+            return !elements.Contains(value)
+                    ? ValidationResult.Success()
+                    : ValidationResult.Failure(
+                            $"The value <{value}> is in the collection [{string.Join(" ", elements)}].");
+        }
+
+        /// <summary> Validates that the given value is not a key of the given dictionary. </summary>
+        /// <typeparam name="TKey"> The type of the value to validate. </typeparam>
+        /// <typeparam name="TValue"> The type of the values of the dictionary. </typeparam>
+        /// <param name="value"> The value to validate. </param>
+        /// <param name="dictionary"> The dictionary to search in. </param>
+        /// <returns> The <see cref="ValidationResult" />. </returns>
+        public static ValidationResult IsNotIn<TKey, TValue>(
+                this TKey value,
+                IReadOnlyDictionary<TKey, TValue> dictionary
+        ) {
+            return !dictionary.ContainsKey(value)
+                    ? ValidationResult.Success()
+                    : ValidationResult.Failure(
+                            $"The value <{value}> is in the keys [{string.Join(" ", dictionary.Keys)}] of the dictionary.");
+        }
+
         /// <summary> Validates that the given value is not 0. </summary>
         /// <param name="value"> The value to validate. </param>
         /// <returns> The <see cref="ValidationResult" />. </returns>
@@ -318,6 +528,19 @@ namespace Phx.Validation {
                     ? ValidationResult.Success()
                     : ValidationResult.Failure(
                             $"The value <{value}> is not null and not assignable to type <{typeof(T)}>.");
+        }
+
+        private static bool MatchesEntirely(string value, Regex regex) {
+            // A match that happens to cover the value is not enough, as "a|ab" finds only "a" in "ab". The line break
+            // ends a comment at the end of the expression, and is ignored itself.
+            var end = regex.Options.HasFlag(RegexOptions.IgnorePatternWhitespace)
+                    ? "\n"
+                    : string.Empty;
+            return Regex.IsMatch(
+                    value,
+                    $@"\A(?:{regex}{end})\z",
+                    regex.Options & ~RegexOptions.Compiled,
+                    regex.MatchTimeout);
         }
     }
 }

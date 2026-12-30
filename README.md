@@ -60,6 +60,8 @@ types.
   Check.That(x.IsEqualTo(y));
   Require.ThatValue(x.IsNotEqualTo(y));
   ```
+  When long texts or lists are not equal, the failure of `IsEqualTo` also shows
+  the first place where they differ.
 
 * `IsReferenceEqualTo`/`IsReferenceNotEqualTo`: Validates two objects do or do
   not reference the same instance.
@@ -91,8 +93,7 @@ types.
 * `IsEmpty`/`IsNotEmpty`: Validates an `ICollection` is or is not empty. This
   uses the collection's `Count` property and will not enumerate the collection.
   ```csharp
-  Check.That(items.IsEm
-  pty());
+  Check.That(items.IsEmpty());
   Require.ThatValue(addresses.IsNotEmpty());
   ```
 
@@ -101,6 +102,36 @@ types.
   ```csharp
   Check.That(validItems.ContainsAll(foundItems));
   Require.ThatValue(workDays.ContainsAny(Monday, Tuesday, Wednesday));
+  ```
+
+* `HasSizeOf`/`HasSizeOfAtLeast`/`HasSizeOfAtMost`: Validates the number of
+  elements of an `IEnumerable`. This enumerates the collection.
+  ```csharp
+  Check.That(workDays.HasSizeOf(5));
+  Require.ThatValue(players.HasSizeOfAtLeast(2));
+  ```
+
+* `IsIn`/`IsNotIn`: Validates a value is or is not part of a text, an element of
+  a collection, or a key of a dictionary.
+  ```csharp
+  Check.That("ell".IsIn("Hello"));
+  Require.ThatValue(day.IsIn(workDays));
+  Require.ThatValue(name.IsNotIn(reservedNames));
+  ```
+
+* `ContainsSubstring`/`StartsWithSubstring`/`EndsWithSubstring`: Validates a
+  string contains, starts with or ends with a text. Each also has a form that
+  ignores case, such as `ContainsCaseInsensitiveSubstring`.
+  ```csharp
+  Check.That(fileName.EndsWithCaseInsensitiveSubstring(".png"));
+  Require.ThatValue(url.StartsWithSubstring("https://"));
+  ```
+
+* `Matches`/`ContainsMatchFor`: Validates an entire string matches a regular
+  expression, or contains a match for it.
+  ```csharp
+  Check.That(zipCode.Matches(new Regex("[0-9]{5}")));
+  Require.ThatValue(password.ContainsMatchFor(new Regex("[0-9]")));
   ```
 
 * `IsNotZero`: Validates an integer value is non-zero.
