@@ -8,7 +8,8 @@ serverPipelines = [
         name = "PhxValidation"
         description = "Builds and tests the validation library"
         group = "Phx"
-        triggers = [{ type = "push", branch = "main" }]
+        // Only what it is built from, so that a push to the documents or to this file starts nothing.
+        triggers = [{ type = "push", branch = "main", paths = ["src", "Phx.Validation.sln"] }]
         steps = [
             { id = "build", name = "Build", command = ["dotnet", "build", "Phx.Validation.sln", "--configuration", "Release"] },
             {
